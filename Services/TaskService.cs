@@ -75,7 +75,7 @@ public class TaskService : ITaskService
         {
             Title = dto.Title.Trim(),
             Description = dto.Description,
-            Priority = dto.Priority,
+            Priority = dto.Priority ?? TaskPriority.Medium,
             DueDate = dto.DueDate,
             ProjectId = dto.ProjectId
         };
@@ -92,7 +92,7 @@ public class TaskService : ITaskService
         var task = await FindAsync(id, ct);
         task.Title = dto.Title.Trim();
         task.Description = dto.Description;
-        task.Priority = dto.Priority;
+        task.Priority = dto.Priority ?? task.Priority;
         task.DueDate = dto.DueDate;
         task.UpdatedAt = DateTime.UtcNow;
 

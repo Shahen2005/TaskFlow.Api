@@ -26,14 +26,14 @@ public record TaskDto(
 public record CreateTaskDto(
     [Required, StringLength(200, MinimumLength = 2)] string Title,
     [StringLength(2000)] string? Description,
-    TaskPriority Priority,
+    [EnumDataType(typeof(TaskPriority))] TaskPriority? Priority,
     DateTime? DueDate,
     [Range(1, int.MaxValue)] int ProjectId);
 
 public record UpdateTaskDto(
     [Required, StringLength(200, MinimumLength = 2)] string Title,
     [StringLength(2000)] string? Description,
-    TaskPriority Priority,
+    [EnumDataType(typeof(TaskPriority))] TaskPriority? Priority,
     DateTime? DueDate);
 
 public record ChangeStatusDto([Required] TaskStatus Status);

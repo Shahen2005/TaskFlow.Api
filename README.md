@@ -73,3 +73,5 @@ Content-Type: application/json
   "projectId": 1
 }
 ```
+
+`priority` is optional: `Low`, `Medium`, `High` or `Critical`. A new task defaults to `Medium`; `PUT` without it keeps the current priority.
