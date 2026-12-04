@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using TaskFlow.Api.Models;
 using TaskStatus = TaskFlow.Api.Models.TaskStatus;
 
@@ -36,7 +37,8 @@ public record UpdateTaskDto(
     [EnumDataType(typeof(TaskPriority))] TaskPriority? Priority,
     DateTime? DueDate);
 
-public record ChangeStatusDto([Required] TaskStatus Status);
+// JsonRequired: without it a missing "status" would silently become Todo (the enum default).
+public record ChangeStatusDto([property: JsonRequired][EnumDataType(typeof(TaskStatus))] TaskStatus Status);
 
 // ---------- Query / paging ----------
 public class TaskQuery
@@ -48,7 +50,8 @@ public class TaskQuery
     public string SortBy { get; set; } = "createdAt";   // createdAt | dueDate | priority | title
     public bool Descending { get; set; } = true;
 
-    [Range(1, int.MaxValue)] public int Page { get; set; } = 1;
+    // Upper bound keeps (Page - 1) * PageSize within int range.
+    [Range(1, 1_000_000)] public int Page { get; set; } = 1;
     [Range(1, 100)] public int PageSize { get; set; } = 10;
 }
 

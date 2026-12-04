@@ -65,23 +65,26 @@ public class ProjectService : IProjectService
 
     public async Task<ProjectStatsDto> GetStatsAsync(int id, CancellationToken ct)
     {
-        var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct)
-                      ?? throw new NotFoundException(nameof(Project), id);
-
         var now = DateTime.UtcNow;
-        var tasks = await _db.Tasks
+
+        // Counted by SQL Server in one query instead of loading every task into memory.
+        var stats = await _db.Projects
             .AsNoTracking()
-            .Where(t => t.ProjectId == id)
-            .Select(t => new { t.Status, t.DueDate })
-            .ToListAsync(ct);
+            .Where(p => p.Id == id)
+            .Select(p => new
+            {
+                p.Name,
+                Total = p.Tasks.Count,
+                Todo = p.Tasks.Count(t => t.Status == TaskStatus.Todo),
+                InProgress = p.Tasks.Count(t => t.Status == TaskStatus.InProgress),
+                Done = p.Tasks.Count(t => t.Status == TaskStatus.Done),
+                Overdue = p.Tasks.Count(t => t.Status != TaskStatus.Done && t.DueDate < now)
+            })
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException(nameof(Project), id);
 
-        int total = tasks.Count;
-        int todo = tasks.Count(t => t.Status == TaskStatus.Todo);
-        int inProgress = tasks.Count(t => t.Status == TaskStatus.InProgress);
-        int done = tasks.Count(t => t.Status == TaskStatus.Done);
-        int overdue = tasks.Count(t => t.Status != TaskStatus.Done && t.DueDate < now);
-        double percent = total == 0 ? 0 : Math.Round(done * 100.0 / total, 1);
+        double percent = stats.Total == 0 ? 0 : Math.Round(stats.Done * 100.0 / stats.Total, 1);
 
-        return new ProjectStatsDto(id, project.Name, total, todo, inProgress, done, overdue, percent);
+        return new ProjectStatsDto(id, stats.Name, stats.Total, stats.Todo, stats.InProgress, stats.Done, stats.Overdue, percent);
     }
 }

@@ -11,8 +11,9 @@ AS
 SELECT  t.Id,
         t.Title,
         p.Name            AS ProjectName,
-        CASE t.Priority WHEN 1 THEN 'Low' WHEN 2 THEN 'Medium' WHEN 3 THEN 'High' ELSE 'Critical' END AS Priority,
-        CASE t.Status   WHEN 0 THEN 'Todo' WHEN 1 THEN 'InProgress' ELSE 'Done' END                   AS Status,
+        CASE t.Priority WHEN 1 THEN 'Low' WHEN 2 THEN 'Medium' WHEN 3 THEN 'High' WHEN 4 THEN 'Critical' END AS Priority,
+        t.Priority        AS PriorityLevel,   -- numeric value for sorting (Critical = 4 is the highest)
+        CASE t.Status   WHEN 0 THEN 'Todo' WHEN 1 THEN 'InProgress' WHEN 2 THEN 'Done' END            AS Status,
         t.DueDate,
         CAST(CASE WHEN t.Status <> 2 AND t.DueDate < SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT)          AS IsOverdue
 FROM    dbo.Tasks    AS t
@@ -46,7 +47,7 @@ SELECT  ProjectName,
         Title,
         Priority,
         DueDate,
-        ROW_NUMBER() OVER (PARTITION BY ProjectName ORDER BY Priority DESC, DueDate) AS RankInProject
+        ROW_NUMBER() OVER (PARTITION BY ProjectName ORDER BY PriorityLevel DESC, DueDate) AS RankInProject
 FROM    dbo.vw_TaskDetails
 WHERE   Status <> 'Done';
 GO
@@ -54,7 +55,8 @@ GO
 /* ---------- CTE: tasks completed per week ---------- */
 WITH Completed AS
 (
-    SELECT DATEPART(YEAR, CompletedAt) AS [Year],
+    -- ISO year: the year of the Thursday of that week (31 Dec can be week 1 of the next year)
+    SELECT YEAR(DATEADD(DAY, 3 - (DATEPART(WEEKDAY, CompletedAt) + @@DATEFIRST + 5) % 7, CompletedAt)) AS [Year],
            DATEPART(ISO_WEEK, CompletedAt) AS [Week]
     FROM   dbo.Tasks
     WHERE  CompletedAt IS NOT NULL

@@ -51,6 +51,8 @@ public class TaskItem : BaseEntity
         if (Status == TaskStatus.Done && newStatus != TaskStatus.Done)
             throw new InvalidOperationException("A completed task cannot be reopened.");
 
+        if (Status == newStatus) return;
+
         Status = newStatus;
         CompletedAt = newStatus == TaskStatus.Done ? DateTime.UtcNow : null;
         UpdatedAt = DateTime.UtcNow;

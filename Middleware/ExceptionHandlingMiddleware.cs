@@ -21,8 +21,18 @@ public class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client disconnected: nothing to report and nobody to send a response to.
+        }
         catch (Exception ex)
         {
+            if (context.Response.HasStarted)
+            {
+                _logger.LogError(ex, "Unhandled exception after the response started");
+                throw;
+            }
+
             var (status, title) = ex switch
             {
                 NotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
@@ -42,7 +52,7 @@ public class ExceptionHandlingMiddleware
             };
 
             context.Response.StatusCode = status;
-            await context.Response.WriteAsJsonAsync(problem);
+            await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
         }
     }
 }
