@@ -12,10 +12,11 @@ A REST API for managing projects and tasks, built with **ASP.NET Core 8**, **Ent
 - Input validation with Data Annotations
 - Swagger / OpenAPI documentation
 - T-SQL reporting objects: view, stored procedure, window functions, CTE (`sql/reports.sql`)
+- Integration tests for every endpoint (xUnit + `WebApplicationFactory`)
 
 ## Tech stack
 
-C# 12 · .NET 8 · ASP.NET Core Web API · EF Core 8 · SQL Server · LINQ · Swagger
+C# 12 · .NET 8 · ASP.NET Core Web API · EF Core 8 · SQL Server · LINQ · Swagger · xUnit
 
 ## Architecture
 
@@ -27,6 +28,7 @@ Models/        → domain entities (BaseEntity → Project, TaskItem)
 Dtos/          → request/response contracts (records) and mapping
 Middleware/    → global error handling
 sql/           → T-SQL scripts
+tests/         → xUnit tests (TaskFlow.Api.Tests)
 ```
 
 Principles used: dependency injection, separation of concerns, DTOs instead of exposing entities, async/await end-to-end, `AsNoTracking` for read queries.
@@ -43,6 +45,16 @@ dotnet run
 
 Open `https://localhost:<port>/swagger`. The database is created automatically on first run.
 To use another SQL Server instance, change `ConnectionStrings:DefaultConnection` in `appsettings.json`.
+
+## Tests
+
+```bash
+dotnet test TaskFlow.Api.sln
+```
+
+The tests start the whole API in memory with `WebApplicationFactory` and send real HTTP requests,
+so validation, error handling, services and EF Core queries are all covered.
+SQL Server is replaced by an in-memory SQLite database, so no database setup is needed.
 
 ## Endpoints
 
